@@ -42,6 +42,7 @@ def make_parser(*, include_legacy: bool = False) -> argparse.ArgumentParser:
             "  mediacraft separatesong music.mp3\n"
             "  mediacraft splitvideo clip.mp4\n"
             "  mediacraft splitdesign logo.svg\n"
+            "  mediacraft convert recording.wav mp3\n"
             "  mediacraft convertimage photo.png webp\n"
             "  mediacraft convertvideo clip.mov mp4\n\n"
             "Generated files are saved next to the source by default.\n"
@@ -62,6 +63,15 @@ def make_parser(*, include_legacy: bool = False) -> argparse.ArgumentParser:
         command.add_argument("input", help="Input file path (quote paths containing spaces)")
         command.add_argument("-o", "--output", help="Optional output folder (or PNG path for background removal)")
         command.add_argument("--force", action="store_true", help="Replace MediaCraft outputs with the same names")
+
+    universal = subcommands.add_parser("convert", help="Convert images, media, documents, tables and archives")
+    universal.add_argument("inputs", nargs="+", help="One or more input filenames")
+    universal.add_argument("format", help="Target extension, e.g. mp3, tiff or docx")
+    universal.add_argument("-o", "--output", help="Output file or directory (directory for multiple inputs)")
+    universal.add_argument("--quality", type=int, default=95, help="Lossy image quality, 1–100")
+    universal.add_argument("--force", action="store_true", help="Replace existing outputs, never originals")
+    listing = subcommands.add_parser("formats", help="List supported conversion routes")
+    listing.add_argument("source", nargs="?", help="Optional input file or extension")
 
     formats = ("jpg", "jpeg", "png", "webp", "avif")
     vformats = ("mp4", "mov", "mkv", "avi", "webm", "wmv")
@@ -289,6 +299,20 @@ def main(argv: list[str] | None = None) -> int:
                     for name, present in result[key].items():
                         description = "Ready" if present else "On demand" if key == "optional_engines" else "Missing"
                         print(f"  {description}: {name}")
+            return 0
+        if args.tool in ("convert", "formats"):
+            from . import conversion
+            if args.tool == "formats":
+                print(conversion.format_help(args.source))
+            else:
+                destination = args.output
+                if destination and len(args.inputs) > 1:
+                    folder = Path(destination).expanduser()
+                    if folder.is_file() or (folder.suffix and not folder.is_dir()):
+                        raise MediaCraftError("For multiple inputs, -o must be a directory.")
+                for result in conversion.convert_batch(args.inputs, args.format, output=destination,
+                                                       quality=args.quality, force=args.force):
+                    print(f"Saved: {result}")
             return 0
         if args.tool in ("convertimage", "convertvideo", "editimage", "creategif", "collage"):
             from . import media_tools

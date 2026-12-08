@@ -30,7 +30,37 @@ mediacraft creategif clip.mp4 --start 2 --duration 4
 mediacraft collage photo1.jpg photo2.jpg photo3.jpg --columns 2
 ```
 
-Image conversion supports JPG, PNG, WebP and AVIF (where Pillow supports AVIF). Video conversion supports MP4, MOV, MKV, AVI, WebM and WMV. Multiple images or videos can be converted in one command:
+### Convert files
+
+Use one command for compatible formats. Existing `convertimage` and `convertvideo` commands still work.
+
+```bash
+mediacraft formats
+mediacraft formats clip.mov
+mediacraft convert recording.wav mp3
+mediacraft convert clip.mov wav
+mediacraft convert photo.png photo2.png tiff -o converted/
+mediacraft convert captions.srt vtt
+mediacraft convert notes.md docx
+mediacraft convert sheets.csv xlsx
+mediacraft convert assets.zip tar.gz
+```
+
+| Family | What works |
+| --- | --- |
+| Images | JPG, PNG, WebP, AVIF, GIF, TIFF, BMP, ICO and more; image → PDF; HEIC/HEIF photos through the optional Python extra |
+| Audio and video | Common containers and codecs via FFmpeg; video → audio, animated GIF or the first embedded subtitle track when present |
+| Subtitles | SRT, VTT, ASS and SSA via FFmpeg |
+| Vector graphics | SVG → PNG or PDF with Inkscape; not raster → vector tracing |
+| Documents and ebooks | Markdown, Word, OpenDocument, EPUB, HTML, RTF and more with Pandoc; PDF → plain text with Poppler (not OCR) |
+| Data | CSV, TSV, JSON arrays of scalar records and single-sheet XLSX; XLSX uses cached cell values, not formulas or formatting |
+| Archives | ZIP and plain/gzip/bzip2/xz TAR; no extraction to disk, encrypted files, links, or special entries |
+
+Install the optional Python extra with `python -m pip install '.[conversion]'` from the checkout for HEIC and XLSX. Install **Inkscape** for SVG exports, **Pandoc** for documents, or **Poppler** (`pdftotext`) for PDF text as needed. MediaCraft reports a missing dependency rather than silently uploading the file. Conversion runs locally.
+
+Not every input can become every output. `mediacraft formats FILE` lists candidate routes; the actual decoder, codec and tracks still have to support the conversion. Document conversion prioritizes text and structure over identical layout; binary document outputs replace images with alt text. GIF/WebP can preserve animation timing; static targets use the first frame. Outputs go next to the source unless you set `-o`. Originals are never replaced; use `--force` only to replace generated outputs.
+
+The older image and video commands have their original smaller format lists. Image conversion supports JPG, PNG, WebP and AVIF (where Pillow supports AVIF). Video conversion supports MP4, MOV, MKV, AVI, WebM and WMV. Multiple images or videos can be converted in one command:
 
 ```text
 mediacraft convertimage photo1.png photo2.png webp
